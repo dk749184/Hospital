@@ -1,0 +1,141 @@
+/* =====================================================
+   HMS - admin.css
+   Extra styling for Admin Panel ONLY
+   Place: frontend/assets/css/admin.css
+   ===================================================== */
+
+/* Sidebar Active Highlight (Admin) */
+.menu-item.active {
+  background: rgba(63, 140, 255, 0.12);
+  border-left: 4px solid var(--primary);
+  padding-left: 10px;
+}
+
+/* Page Title */
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+/* Search row input */
+.page-content .input-text {
+  border: 1px solid #d9e2ec;
+  background: #fff;
+}
+
+/* Dashboard Count Boxes */
+.count-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: 0.25s;
+}
+
+.count-card:hover {
+  transform: translateY(-4px);
+}
+
+.count-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.count-label {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Table Styling */
+.sub-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sub-table th {
+  padding: 12px 10px;
+  background: rgb(248, 250, 252);
+  color: #334155;
+  font-weight: 600;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.sub-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 14px;
+}
+
+/* Action Buttons */
+.table-actions .btn {
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+/* Add Button */
+.add-btn {
+  padding: 11px 16px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: .3s;
+  font-size: 15px;
+}
+
+.add-btn:hover {
+  background: var(--primary-600);
+}
+
+/* Modal Popup (Enhanced) */
+#modal > div {
+  border-top: 4px solid var(--primary);
+  animation: fadeUp 0.25s ease;
+}
+
+.modal-header {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  color: #1f2937;
+  margin-bottom: 12px;
+}
+
+@keyframes fadeUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0px); opacity: 1; }
+}
+
+/* Input fields inside modal */
+#modal input {
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  padding: 10px;
+}
+
+#modal input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 6px rgba(63, 140, 255, 0.25);
+}
+
+/* Delete warning text */
+.delete-warning {
+  color: var(--danger);
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* Responsive Improvements */
+@media (max-width: 780px) {
+  .count-card {
+    margin-bottom: 12px;
+  }
+}

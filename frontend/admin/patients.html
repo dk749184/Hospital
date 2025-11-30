@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Patients | HMS Admin</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+
+.input-text{
+    padding:12px;
+    width:100%;
+    border:1px solid #ccc;
+    border-radius:8px;
+    margin-bottom:12px;
+}
+
+.add-btn{
+    padding:10px 20px;
+    background:#3f8cff;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+.add-btn:hover{ background:#2f70d4; }
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name">Administrator</div>
+        <div class="profile-email">admin@hms.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Manage Doctors</a>
+      <a class="menu-item active" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> Manage Patients</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> Manage Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN CONTENT -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Manage Patients</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+
+    <section class="page-content">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <input type="search" id="searchInput" class="input-text" placeholder="Search Name / Email / NIC">
+          <button class="btn btn-primary" onclick="searchPatient()">Search</button>
+        </div>
+
+        <button class="add-btn" onclick="openAddPatient()">➕ Add Patient</button>
+      </div>
+
+
+      <h2 style="margin:20px 0 10px;">All Patients</h2>
+
+      <div class="sub-table">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Name</th>
+              <th>Email</th>
+              <th>NIC</th>
+              <th>Phone</th>
+              <th>Address</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+
+          <tbody id="patientTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// =============== TODAY DATE ===============
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ==========================================
+//   LOAD PATIENTS FROM BACKEND
+// ==========================================
+async function loadPatients(){
+  const res = await fetch("http://localhost:5000/api/admin/patients");
+  const patients = await res.json();
+
+  renderPatients(patients);
+}
+
+loadPatients();
+
+
+// ==========================================
+//   RENDER PATIENT LIST
+// ==========================================
+function renderPatients(list){
+  let table = document.getElementById("patientTable");
+  table.innerHTML = "";
+
+  list.forEach((p) => {
+
+    table.innerHTML += `
+      <tr>
+        <td>${p.pname}</td>
+        <td>${p.pemail}</td>
+        <td>${p.pnic}</td>
+        <td>${p.ptel}</td>
+        <td>${p.paddress}</td>
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewPatient(${p.pid})">👁 View</button>
+          <button class="btn btn-primary-soft" onclick="editPatient(${p.pid})">✏ Edit</button>
+          <button class="btn btn-primary-soft" onclick="deletePatient(${p.pid})">🗑 Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+
+// ==========================================
+//   SEARCH PATIENT
+// ==========================================
+function searchPatient(){
+  let key = document.getElementById('searchInput').value.toLowerCase();
+
+  document.querySelectorAll("#patientTable tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(key) ? "" : "none";
+  });
+}
+
+
+// ==========================================
+//   VIEW PATIENT DETAILS
+// ==========================================
+async function viewPatient(id){
+  const p = await fetch("http://localhost:5000/api/admin/patient/" + id)
+    .then(res => res.json());
+
+  openModal(`
+    <h2 class="modal-header">Patient Details</h2>
+    
+    <p><b>Name:</b> ${p.pname}</p>
+    <p><b>Email:</b> ${p.pemail}</p>
+    <p><b>NIC:</b> ${p.pnic}</p>
+    <p><b>Phone:</b> ${p.ptel}</p>
+    <p><b>Address:</b> ${p.paddress}</p>
+    <p><b>Date of Birth:</b> ${p.pdob}</p>
+
+    <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+  `);
+}
+
+
+// ==========================================
+//   ADD PATIENT FORM
+// ==========================================
+function openAddPatient(){
+  openModal(`
+    <h2 class="modal-header">Add New Patient</h2>
+
+    <input id="pname" class="input-text" placeholder="Full Name">
+    <input id="pemail" class="input-text" placeholder="Email">
+    <input id="ppassword" class="input-text" placeholder="Password" type="password">
+    <input id="pnic" class="input-text" placeholder="NIC Number">
+    <input id="pphone" class="input-text" placeholder="Phone Number">
+    <input id="paddress" class="input-text" placeholder="Address">
+    <input id="pdob" class="input-text" placeholder="Date of Birth (YYYY-MM-DD)">
+
+    <button class="btn btn-primary" onclick="savePatient()">Save</button>
+  `);
+}
+
+
+// ==========================================
+//   SAVE PATIENT
+// ==========================================
+async function savePatient(){
+
+  let newP = {
+    name: document.getElementById("pname").value,
+    email: document.getElementById("pemail").value,
+    password: document.getElementById("ppassword").value,
+    nic: document.getElementById("pnic").value,
+    phone: document.getElementById("pphone").value,
+    address: document.getElementById("paddress").value,
+    dob: document.getElementById("pdob").value
+  };
+
+  let res = await fetch("http://localhost:5000/api/admin/patient/add", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(newP)
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadPatients();
+}
+
+
+// ==========================================
+//   EDIT PATIENT
+// ==========================================
+async function editPatient(id){
+
+  const p = await fetch("http://localhost:5000/api/admin/patient/" + id)
+    .then(res => res.json());
+
+  openModal(`
+    <h2 class="modal-header">Edit Patient</h2>
+
+    <input id="epname" class="input-text" value="${p.pname}">
+    <input id="epnic" class="input-text" value="${p.pnic}">
+    <input id="epphone" class="input-text" value="${p.ptel}">
+    <input id="epaddress" class="input-text" value="${p.paddress}">
+    <input id="epdob" class="input-text" value="${p.pdob}">
+
+    <button class="btn btn-primary" onclick="updatePatient(${id})">Update</button>
+  `);
+}
+
+
+// ==========================================
+//   UPDATE PATIENT
+// ==========================================
+async function updatePatient(id){
+
+  let updated = {
+    name: document.getElementById("epname").value,
+    nic: document.getElementById("epnic").value,
+    phone: document.getElementById("epphone").value,
+    address: document.getElementById("epaddress").value,
+    dob: document.getElementById("epdob").value
+  };
+
+  let res = await fetch("http://localhost:5000/api/admin/patient/update/" + id, {
+    method:"PUT",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(updated)
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadPatients();
+}
+
+
+// ==========================================
+//   DELETE PATIENT
+// ==========================================
+function deletePatient(id){
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Confirm Delete?</h2>
+    <p>Are you sure you want to delete this patient?</p>
+
+    <button class="btn btn-primary" style="background:#d9534f" onclick="confirmDelete(${id})">Delete</button>
+    <button class="btn btn-primary-soft" onclick="closeModal(event)">Cancel</button>
+  `);
+}
+
+async function confirmDelete(id){
+
+  let res = await fetch("http://localhost:5000/api/admin/patient/delete/" + id, {
+    method:"DELETE"
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadPatients();
+}
+
+</script>
+
+</body>
+</html>

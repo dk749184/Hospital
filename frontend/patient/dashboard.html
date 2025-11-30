@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient Dashboard | HMS</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+
+.stat-card{
+  background:white;
+  padding:22px;
+  border-radius:14px;
+  width:30%;
+  text-align:center;
+  box-shadow:0 3px 12px rgba(0,0,0,0.1);
+}
+
+.stat-num{
+  font-size:32px;
+  font-weight:700;
+  margin-top:8px;
+}
+
+.link-box{
+  background:#f4f7ff;
+  padding:18px;
+  border-radius:10px;
+  margin-bottom:12px;
+  cursor:pointer;
+  transition:.3s;
+}
+.link-box:hover{
+  background:#e3eaff;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="patientName"></div>
+        <div class="profile-email" id="patientEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item active" href="index.html"><span class="mi">🏠</span> Home</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> All Doctors</a>
+      <a class="menu-item" href="schedule.html"><span class="mi">📅</span> Sessions</a>
+      <a class="menu-item" href="appointment.html"><span class="mi">📘</span> My Bookings</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-body">
+
+    <!-- HEADER -->
+    <header class="dash-header">
+      <span class="page-title">Welcome!</span>
+
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+
+    <section class="page-content">
+
+      <!-- STAT CARDS -->
+      <div style="display:flex;justify-content:space-between;margin-top:25px;">
+
+        <div class="stat-card">
+          <div>Upcoming Appointments</div>
+          <div class="stat-num" id="countUpcoming">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div>Available Doctors</div>
+          <div class="stat-num" id="countDoctors">0</div>
+        </div>
+
+        <div class="stat-card">
+          <div>Today's Sessions</div>
+          <div class="stat-num" id="countTodaySessions">0</div>
+        </div>
+
+      </div>
+
+      <!-- QUICK LINKS -->
+      <h2 style="margin-top:35px;">Quick Links</h2>
+
+      <div onclick="go('schedule.html')" class="link-box">📅 Book Appointment</div>
+      <div onclick="go('doctors.html')" class="link-box">👨‍⚕️ View All Doctors</div>
+      <div onclick="go('appointment.html')" class="link-box">📘 My Bookings</div>
+      <div onclick="go('settings.html')" class="link-box">⚙️ Account Settings</div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<script>
+// TODAY DATE
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// REDIRECT FUNCTION
+function go(page){
+  window.location.href = page;
+}
+
+
+// ========================================
+// LOAD PATIENT PROFILE
+// ========================================
+async function loadProfile() {
+  const res = await fetch("http://localhost:5000/api/patient/profile");
+  const p = await res.json();
+
+  document.getElementById("patientName").innerText = p.pname;
+  document.getElementById("patientEmail").innerText = p.pemail;
+}
+
+loadProfile();
+
+
+// ========================================
+// LOAD COUNTS
+// ========================================
+async function loadDashboardCounts(){
+
+  const res = await fetch("http://localhost:5000/api/patient/counts");
+  const data = await res.json();
+
+  document.getElementById("countUpcoming").innerText = data.upcoming;
+  document.getElementById("countDoctors").innerText = data.doctors;
+  document.getElementById("countTodaySessions").innerText = data.today_sessions;
+}
+
+loadDashboardCounts();
+
+</script>
+
+</body>
+</html>

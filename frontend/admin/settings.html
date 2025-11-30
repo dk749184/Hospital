@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Settings | HMS</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.setting-box{
+  background:white;
+  padding:25px;
+  border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom:25px;
+}
+.input-text{
+  width:100%;
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  margin-bottom:14px;
+}
+.section-title{
+  font-size:20px;
+  font-weight:600;
+  margin-bottom:10px;
+}
+.save-btn{
+  background:#3f8cff;
+  color:white;
+  padding:10px 20px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+.save-btn:hover{
+  background:#2f6dd4;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name">Administrator</div>
+        <div class="profile-email" id="profileEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Manage Doctors</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> Manage Patients</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> Manage Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item active" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN BODY -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Settings</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- VIEW PROFILE ----------->
+      <div class="setting-box">
+        <div class="section-title">Profile Information</div>
+
+        <p><b>Email:</b> <span id="currentEmail"></span></p>
+      </div>
+
+      <!-- CHANGE EMAIL ----------->
+      <div class="setting-box">
+        <div class="section-title">Change Email</div>
+
+        <input id="newEmail" class="input-text" placeholder="Enter new email">
+
+        <button class="save-btn" onclick="updateEmail()">Update Email</button>
+      </div>
+
+
+      <!-- CHANGE PASSWORD ----------->
+      <div class="setting-box">
+        <div class="section-title">Change Password</div>
+
+        <input id="oldPass" type="password" class="input-text" placeholder="Old Password">
+        <input id="newPass" type="password" class="input-text" placeholder="New Password">
+        <input id="cPass" type="password" class="input-text" placeholder="Confirm Password">
+
+        <button class="save-btn" onclick="updatePassword()">Update Password</button>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// TODAY DATE
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ===============================
+// LOAD ADMIN PROFILE FROM BACKEND
+// ===============================
+async function loadAdmin(){
+  const res = await fetch("http://localhost:5000/api/admin/profile");
+  const data = await res.json();
+
+  document.getElementById("currentEmail").innerText = data.email;
+  document.getElementById("profileEmail").innerText = data.email;
+}
+
+loadAdmin();
+
+
+// ===============================
+// UPDATE EMAIL
+// ===============================
+async function updateEmail(){
+
+  let email = document.getElementById("newEmail").value;
+
+  if(!email){
+    openModal("<h2 class='modal-header'>Email is required!</h2>");
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/api/admin/update-email",{
+    method:"PUT",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({ email })
+  });
+
+  const data = await res.json();
+  openModal(`<h2 class='modal-header'>${data.message}</h2>`);
+
+  loadAdmin();
+}
+
+
+// ===============================
+// UPDATE PASSWORD
+// ===============================
+async function updatePassword(){
+
+  let oldP = document.getElementById("oldPass").value;
+  let newP = document.getElementById("newPass").value;
+  let cp = document.getElementById("cPass").value;
+
+  if(newP !== cp){
+    openModal("<h2 class='modal-header'>Passwords do not match!</h2>");
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/api/admin/update-password",{
+    method:"PUT",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({
+      oldPassword: oldP,
+      newPassword: newP
+    })
+  });
+
+  const data = await res.json();
+  openModal(`<h2 class='modal-header'>${data.message}</h2>`);
+}
+
+</script>
+
+</body>
+</html>

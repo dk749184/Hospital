@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Sessions | HMS Admin</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+
+.input-text{
+    width:100%;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    margin-bottom:12px;
+}
+
+.add-btn{
+    padding:10px 20px;
+    background:#3f8cff;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+.add-btn:hover{
+    background:#2f70d4;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name">Administrator</div>
+        <div class="profile-email">admin@hms.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Manage Doctors</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> Manage Patients</a>
+      <a class="menu-item active" href="sessions.html"><span class="mi">📅</span> Manage Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Manage Sessions</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <input type="search" id="searchInput" class="input-text" placeholder="Search by Title / Doctor / Date">
+          <button class="btn btn-primary" onclick="searchSession()">Search</button>
+        </div>
+
+        <button class="add-btn" onclick="openAddSession()">➕ Add Session</button>
+      </div>
+
+      <h2 style="margin-top:20px;">All Sessions</h2>
+
+      <div class="sub-table">
+
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Title</th>
+              <th>Doctor</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Limit</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+
+          <tbody id="sessionTable"></tbody>
+        </table>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// ==============================
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+// ==============================
+// LOAD SESSIONS
+// ==============================
+async function loadSessions(){
+  const res = await fetch("http://localhost:5000/api/admin/sessions");
+  const data = await res.json();
+
+  renderSessions(data);
+}
+
+loadSessions();
+
+// ==============================
+// RENDER TABLE
+// ==============================
+function renderSessions(list){
+  let table = document.getElementById("sessionTable");
+  table.innerHTML = "";
+
+  list.forEach(s => {
+    table.innerHTML += `
+      <tr>
+        <td>${s.title}</td>
+        <td>${s.docname}</td>
+        <td>${s.scheduledate}</td>
+        <td>${s.scheduletime}</td>
+        <td>${s.nop}</td>
+
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewSession(${s.scheduleid})">👁 View</button>
+          <button class="btn btn-primary-soft" onclick="editSession(${s.scheduleid})">✏ Edit</button>
+          <button class="btn btn-primary-soft" onclick="deleteSession(${s.scheduleid})">🗑 Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+
+// ==============================
+// SEARCH FUNCTION
+// ==============================
+function searchSession(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  document.querySelectorAll("#sessionTable tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(key) ? "" : "none";
+  });
+}
+
+
+// ==============================
+// VIEW SESSION
+// ==============================
+async function viewSession(id){
+  let s = await fetch("http://localhost:5000/api/admin/session/" + id)
+    .then(res => res.json());
+
+  openModal(`
+    <h2 class="modal-header">Session Details</h2>
+
+    <p><b>Title:</b> ${s.title}</p>
+    <p><b>Doctor:</b> ${s.docname}</p>
+    <p><b>Date:</b> ${s.scheduledate}</p>
+    <p><b>Time:</b> ${s.scheduletime}</p>
+    <p><b>Limit:</b> ${s.nop}</p>
+
+    <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+  `);
+}
+
+
+// ==============================
+// ADD NEW SESSION FORM
+// ==============================
+async function openAddSession(){
+
+  // load doctors for dropdown
+  let doctors = await fetch("http://localhost:5000/api/admin/doctors")
+    .then(res => res.json());
+
+  let docOptions = doctors.map(d => `<option value="${d.docid}">${d.docname}</option>`).join("");
+
+  openModal(`
+    <h2 class="modal-header">Add New Session</h2>
+
+    <input id="stitle" class="input-text" placeholder="Session Title">
+
+    <select id="sdoctor" class="input-text">
+      <option value="">Select Doctor</option>
+      ${docOptions}
+    </select>
+
+    <input id="sdate" class="input-text" type="date">
+    <input id="stime" class="input-text" type="time">
+    <input id="slimit" class="input-text" placeholder="Patient Limit">
+
+    <button class="btn btn-primary" onclick="saveSession()">Save</button>
+  `);
+}
+
+
+// ==============================
+// SAVE SESSION
+// ==============================
+async function saveSession(){
+
+  let item = {
+    title: document.getElementById("stitle").value,
+    docid: document.getElementById("sdoctor").value,
+    date: document.getElementById("sdate").value,
+    time: document.getElementById("stime").value,
+    nop: document.getElementById("slimit").value
+  };
+
+  const res = await fetch("http://localhost:5000/api/admin/session/add",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(item)
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+
+// ==============================
+// EDIT SESSION
+// ==============================
+async function editSession(id){
+
+  let s = await fetch("http://localhost:5000/api/admin/session/" + id)
+    .then(res => res.json());
+
+  let doctors = await fetch("http://localhost:5000/api/admin/doctors")
+    .then(res => res.json());
+
+  let docOptions = doctors.map(d => `
+      <option value="${d.docid}" ${d.docid == s.docid ? "selected" : ""}>${d.docname}</option>
+    `).join("");
+
+  openModal(`
+    <h2 class="modal-header">Edit Session</h2>
+
+    <input id="estitle" class="input-text" value="${s.title}">
+    <select id="esdoctor" class="input-text">${docOptions}</select>
+    <input id="esdate" class="input-text" type="date" value="${s.scheduledate}">
+    <input id="estime" class="input-text" type="time" value="${s.scheduletime}">
+    <input id="eslimit" class="input-text" value="${s.nop}">
+
+    <button class="btn btn-primary" onclick="updateSession(${id})">Update</button>
+  `);
+}
+
+
+// ==============================
+// UPDATE SESSION
+// ==============================
+async function updateSession(id){
+
+  let updated = {
+    title: document.getElementById("estitle").value,
+    docid: document.getElementById("esdoctor").value,
+    date: document.getElementById("esdate").value,
+    time: document.getElementById("estime").value,
+    nop: document.getElementById("eslimit").value
+  };
+
+  const res = await fetch("http://localhost:5000/api/admin/session/update/"+id,{
+    method:"PUT",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(updated)
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+
+// ==============================
+// DELETE SESSION
+// ==============================
+function deleteSession(id){
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Delete Session?</h2>
+    <p>This action cannot be undone!</p>
+
+    <button class="btn" style="background:#d9534f;color:white;" onclick="confirmDelete(${id})">Delete</button>
+    <button class="btn btn-primary-soft" onclick="closeModal(event)">Cancel</button>
+  `);
+}
+
+async function confirmDelete(id){
+  const res = await fetch("http://localhost:5000/api/admin/session/delete/"+id,{
+    method:"DELETE"
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+</script>
+
+</body>
+</html>

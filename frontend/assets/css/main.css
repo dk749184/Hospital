@@ -1,0 +1,168 @@
+/* ============================
+   HMS - main.css
+   Common styles used by all pages
+   Place: frontend/assets/css/main.css
+   ============================ */
+
+/* ---------- CSS VARIABLES ---------- */
+:root{
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --muted: #6b7280;
+  --primary: #3f8cff;
+  --primary-600: #2f70d4;
+  --danger: #d9534f;
+  --success: #28a745;
+  --shadow: 0 8px 24px rgba(18, 52, 86, 0.06);
+  --radius: 10px;
+  --glass: rgba(255,255,255,0.8);
+  --max-width: 1200px;
+  --accent: #3275d6;
+  --font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* ---------- RESET / BASE ---------- */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;font-family:var(--font-family);background:var(--bg);color:#1f2937;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+button{font-family:inherit}
+a{color:var(--primary);text-decoration:none}
+.container{max-width:var(--max-width);margin:18px auto;padding:0 18px}
+
+/* ---------- LAYOUT ---------- */
+.full-height{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.flex{display:flex}
+.center{display:flex;align-items:center;justify-content:center}
+
+/* ---------- SIDEBAR + NAV LAYOUT (basic) ---------- */
+.container{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
+.sidebar{
+  background:var(--card);
+  border-radius:12px;
+  padding:18px;
+  box-shadow:var(--shadow);
+  height:calc(100vh - 36px);
+  overflow:auto;
+}
+.dash-body{
+  background:transparent;
+  width:100%;
+}
+
+/* ---------- PROFILE (sidebar) ---------- */
+.profile{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid #eef2f7}
+.profile-pic{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.profile-name{font-weight:700}
+.profile-email{font-size:13px;color:var(--muted)}
+
+/* ---------- MENU ---------- */
+.menu{margin-top:18px}
+.menu-item{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px 12px;
+  border-radius:8px;
+  color:#0f1724;
+  margin-bottom:6px;
+  transition:all .15s ease;
+}
+.menu-item:hover{background:#f0f6ff}
+.menu-item.active{background:linear-gradient(90deg, rgba(63,140,255,0.08), rgba(63,140,255,0.02));border-left:4px solid var(--primary);padding-left:8px}
+
+/* ---------- HEADER ---------- */
+.dash-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+  gap:12px;
+}
+.page-title{font-size:20px;font-weight:700}
+.date-area{color:var(--muted);font-size:13px;text-align:right}
+
+/* ---------- PAGE CONTENT ---------- */
+.page-content{background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow)}
+
+/* ---------- CARDS & ITEMS ---------- */
+.dashboard-items{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  background:var(--card);
+  padding:12px;border-radius:10px;
+  box-shadow:0 6px 18px rgba(12, 40, 80, 0.04);
+}
+
+.h1-dashboard{font-size:18px;font-weight:700}
+.h3-dashboard{color:var(--muted);font-size:14px}
+
+/* ---------- FORMS & INPUTS ---------- */
+.input-text, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea {
+  width:100%;
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid #e6edf3;
+  background: #fff;
+  font-size:14px;
+  outline:none;
+}
+.input-text:focus, select:focus, textarea:focus { box-shadow:0 4px 14px rgba(51,102,204,0.08); border-color:var(--primary) }
+
+/* ---------- BUTTONS ---------- */
+.btn{
+  border: none;
+  padding:10px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  background:#f3f4f6;
+  color:#111827;
+  font-weight:600;
+  transition:all .15s ease;
+}
+.btn-primary{
+  background:var(--primary);
+  color:#fff;
+}
+.btn-primary:hover{background:var(--primary-600)}
+.btn-primary-soft{
+  background: linear-gradient(180deg, rgba(63,140,255,0.07), rgba(63,140,255,0.03));
+  color:var(--primary);
+  border:1px solid rgba(63,140,255,0.06);
+}
+.btn-label{
+  border-radius:10px;padding:8px;border:1px solid #eef2f7;background:#fff;
+}
+
+/* ---------- TABLES ---------- */
+.sub-table{background:var(--card);padding:12px;border-radius:12px;box-shadow:var(--shadow)}
+.table-headin th{font-weight:700;text-align:left;padding:12px 8px;border-bottom:1px solid #eef2f7;color:#374151}
+.sub-table table{width:100%;border-collapse:collapse}
+.sub-table td{padding:12px 8px;border-bottom:1px solid #f3f6fb;color:#333}
+
+/* ---------- SEARCH ROW ---------- */
+.search-row{display:flex;gap:10px;align-items:center}
+.input-small{padding:8px 10px;width:220px;border-radius:8px}
+
+/* ---------- MODAL (basic, can be extended) ---------- */
+#modal { position: fixed; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; z-index:9999; background: rgba(0,0,0,0.45); }
+#modal > div{ min-width:320px; max-width:720px; background:var(--card); padding:18px; border-radius:12px; box-shadow:var(--shadow); }
+
+/* ---------- MISC ---------- */
+.small{font-size:13px;color:var(--muted)}
+.center-text{text-align:center}
+.label-td{font-weight:600;color:#374151}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 980px) {
+  .container { grid-template-columns: 1fr; padding:12px }
+  .sidebar { height:auto; order:2; display:flex; gap:12px; overflow:visible }
+  .dash-body { order:1 }
+  .profile-pic{width:48px;height:48px}
+}
+
+/* ---------- UTILITIES ---------- */
+.mt-8 { margin-top:8px }
+.mb-8 { margin-bottom:8px }
+.p-8 { padding:8px }
+.text-muted { color:var(--muted) }

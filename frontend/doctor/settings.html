@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings | HMS Doctor</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.input-text {
+    width:100%;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    margin-bottom:12px;
+}
+.section-heading{
+    font-size:20px;
+    font-weight:700;
+    margin-bottom:15px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="docName">Doctor Name</div>
+        <div class="profile-email" id="docEmail">doctor@email.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> My Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> My Patients</a>
+      <a class="menu-item active" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout" onclick="logout()">Log out</button>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Settings</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- =================== PROFILE =================== -->
+      <div class="section-heading">Profile Information</div>
+
+      <div class="sub-table" style="padding:20px;">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div>
+            <label>Name</label>
+            <input id="name" class="input-text">
+          </div>
+
+          <div>
+            <label>Email</label>
+            <input id="email" class="input-text" disabled>
+          </div>
+
+          <div>
+            <label>NIC</label>
+            <input id="nic" class="input-text">
+          </div>
+
+          <div>
+            <label>Phone</label>
+            <input id="phone" class="input-text">
+          </div>
+
+          <div style="grid-column:1 / span 2;">
+            <label>Specialty</label>
+            <input id="specialties" class="input-text">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="margin-top:20px;" onclick="updateProfile()">Save Changes</button>
+      </div>
+
+
+      <!-- =================== PASSWORD CHANGE =================== -->
+
+      <div class="section-heading" style="margin-top:40px;">Change Password</div>
+
+      <div class="sub-table" style="padding:20px;">
+
+        <input id="oldpass" class="input-text" placeholder="Old Password" type="password">
+        <input id="newpass" class="input-text" placeholder="New Password" type="password">
+        <input id="confirmpass" class="input-text" placeholder="Confirm New Password" type="password">
+
+        <button class="btn btn-primary" style="margin-top:20px;" onclick="changePassword()">Update Password</button>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+// =============== Doctor Info ===============
+document.getElementById("docName").innerText = localStorage.getItem("doctorName");
+document.getElementById("docEmail").innerText = localStorage.getItem("doctorEmail");
+
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ==========================================================
+//   LOAD CURRENT DOCTOR PROFILE
+// ==========================================================
+async function loadProfile(){
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/profile", {
+    headers:{ Authorization: "Bearer " + token }
+  });
+
+  let d = await res.json();
+
+  document.getElementById("name").value = d.docname;
+  document.getElementById("email").value = d.docemail;
+  document.getElementById("nic").value = d.docnic;
+  document.getElementById("phone").value = d.doctel;
+  document.getElementById("specialties").value = d.specialties;
+}
+
+loadProfile();
+
+
+// ==========================================================
+//   UPDATE PROFILE
+// ==========================================================
+async function updateProfile(){
+  let token = localStorage.getItem("token");
+
+  let updated = {
+    name: document.getElementById("name").value,
+    nic: document.getElementById("nic").value,
+    phone: document.getElementById("phone").value,
+    specialties: document.getElementById("specialties").value
+  };
+
+  let res = await fetch("http://localhost:5000/api/doctor/update", {
+    method:"PUT",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
+    },
+    body: JSON.stringify(updated)
+  });
+
+  let out = await res.json();
+
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+
+  // Update sidebar name
+  localStorage.setItem("doctorName", updated.name);
+  document.getElementById("docName").innerText = updated.name;
+}
+
+
+// ==========================================================
+//   CHANGE PASSWORD
+// ==========================================================
+async function changePassword(){
+  let token = localStorage.getItem("token");
+
+  let req = {
+    oldpass: document.getElementById("oldpass").value,
+    newpass: document.getElementById("newpass").value,
+    confirm: document.getElementById("confirmpass").value
+  };
+
+  if(req.newpass !== req.confirm){
+    openModal(`<h2 class="modal-header" style="color:red;">Passwords do not match</h2>`);
+    return;
+  }
+
+  let res = await fetch("http://localhost:5000/api/doctor/change-password", {
+    method:"PUT",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
+    },
+    body: JSON.stringify(req)
+  });
+
+  let out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+}
+
+</script>
+
+</body>
+</html>

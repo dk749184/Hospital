@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Sessions | HMS Doctor</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.add-btn{
+  padding:10px 20px;
+  background:#3f8cff;
+  border:none;
+  border-radius:8px;
+  color:white;
+  cursor:pointer;
+  transition:.3s;
+}
+.add-btn:hover { background:#2f70d4; }
+
+.input-text {
+  width:100%;
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  margin-bottom:12px;
+}
+
+.modal-header{
+  font-size:22px;
+  font-weight:600;
+  text-align:center;
+  margin-bottom:15px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="docName">Doctor Name</div>
+        <div class="profile-email" id="docEmail">doctor@email.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item active" href="sessions.html"><span class="mi">📅</span> My Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> My Patients</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout" onclick="logout()">Log out</button>
+  </aside>
+
+
+  <!-- Main -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">My Sessions</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>Your Sessions</h2>
+        <button class="add-btn" onclick="openAddSession()">➕ Add Session</button>
+      </div>
+
+      <div class="sub-table" style="margin-top:15px;">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Title</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Patient Limit</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sessionTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+// ====================== Doctor Info ======================
+document.getElementById("docName").innerText = localStorage.getItem("doctorName");
+document.getElementById("docEmail").innerText = localStorage.getItem("doctorEmail");
+
+// Today date
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ==========================================================
+//   LOAD SESSIONS FROM BACKEND
+// ==========================================================
+async function loadSessions() {
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/sessions", {
+    headers: { Authorization: "Bearer " + token }
+  });
+
+  let data = await res.json();
+  renderSessionTable(data);
+}
+
+loadSessions();
+
+
+// ==========================================================
+//   RENDER SESSION TABLE
+// ==========================================================
+function renderSessionTable(list){
+  let table = document.getElementById("sessionTable");
+  table.innerHTML = "";
+
+  list.forEach((s, index) => {
+    table.innerHTML += `
+      <tr>
+        <td>${s.title}</td>
+        <td>${s.scheduledate}</td>
+        <td>${s.scheduletime}</td>
+        <td>${s.nop}</td>
+        <td>
+          <button class="btn btn-primary-soft" onclick="editSession(${s.scheduleid}, '${s.title}', '${s.scheduledate}', '${s.scheduletime}', ${s.nop})">✏ Edit</button>
+          <button class="btn btn-primary-soft" onclick="deleteSession(${s.scheduleid})">🗑 Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+
+
+// ==========================================================
+//   ADD SESSION FORM
+// ==========================================================
+function openAddSession(){
+  openModal(`
+    <h2 class="modal-header">Add New Session</h2>
+
+    <input id="title" class="input-text" placeholder="Session Title">
+    <input id="date" class="input-text" type="date">
+    <input id="time" class="input-text" type="time">
+    <input id="nop" class="input-text" type="number" placeholder="Patient Limit">
+
+    <button class="btn btn-primary" onclick="saveSession()">Save</button>
+  `);
+}
+
+
+// ==========================================================
+//   SAVE SESSION
+// ==========================================================
+async function saveSession(){
+  let newSession = {
+    title: document.getElementById("title").value,
+    date: document.getElementById("date").value,
+    time: document.getElementById("time").value,
+    nop: Number(document.getElementById("nop").value)
+  };
+
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/session/add", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
+    },
+    body: JSON.stringify(newSession)
+  });
+
+  let out = await res.json();
+
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+
+
+// ==========================================================
+//   EDIT SESSION
+// ==========================================================
+function editSession(id, title, date, time, nop){
+  openModal(`
+    <h2 class="modal-header">Edit Session</h2>
+
+    <input id="etitle" class="input-text" value="${title}">
+    <input id="edate" class="input-text" type="date" value="${date}">
+    <input id="etime" class="input-text" type="time" value="${time}">
+    <input id="enop" class="input-text" type="number" value="${nop}">
+
+    <button class="btn btn-primary" onclick="updateSession(${id})">Update</button>
+  `);
+}
+
+
+// ==========================================================
+//   UPDATE SESSION
+// ==========================================================
+async function updateSession(id){
+
+  let updated = {
+    title: document.getElementById("etitle").value,
+    date: document.getElementById("edate").value,
+    time: document.getElementById("etime").value,
+    nop: Number(document.getElementById("enop").value)
+  };
+
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/session/update/" + id, {
+    method:"PUT",
+    headers:{
+      "Content-Type":"application/json",
+      Authorization:"Bearer " + token
+    },
+    body: JSON.stringify(updated)
+  });
+
+  let out = await res.json();
+
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+
+
+// ==========================================================
+//   DELETE SESSION
+// ==========================================================
+function deleteSession(id){
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Confirm Delete?</h2>
+
+    <p>Are you sure you want to delete this session?</p>
+
+    <button class="btn btn-primary" style="background:#d9534f" onclick="confirmDeleteSession(${id})">Delete</button>
+    <button class="btn btn-primary-soft" onclick="closeModal(event)">Cancel</button>
+  `);
+}
+
+async function confirmDeleteSession(id){
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/session/delete/" + id, {
+    method:"DELETE",
+    headers:{ Authorization:"Bearer " + token }
+  });
+
+  let out = await res.json();
+
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+  loadSessions();
+}
+
+</script>
+
+</body>
+</html>

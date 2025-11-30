@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Sessions | HMS Patient</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.search-box{
+  display:flex;
+  gap:10px;
+  justify-content:flex-start;
+  margin-bottom:20px;
+}
+.input-text{
+  padding:12px;
+  width:280px;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="patientName"></div>
+        <div class="profile-email" id="patientEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="index.html"><span class="mi">🏠</span> Home</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> All Doctors</a>
+      <a class="menu-item active" href="schedule.html"><span class="mi">📅</span> Sessions</a>
+      <a class="menu-item" href="appointment.html"><span class="mi">📘</span> My Bookings</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Available Sessions</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- SEARCH BOX -->
+      <div class="search-box">
+        <input type="text" id="searchInput" class="input-text" placeholder="Search by title, doctor or date...">
+        <button class="btn btn-primary" onclick="searchSession()">Search</button>
+      </div>
+
+      <h2 style="margin-bottom:12px;">Upcoming Sessions</h2>
+
+      <div class="sub-table">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Title</th>
+              <th>Doctor</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+
+          <tbody id="sessionTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<!-- MODAL -->
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// TODAY DATE
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// LOAD PROFILE
+async function loadProfile(){
+  const res = await fetch("http://localhost:5000/api/patient/profile");
+  const p = await res.json();
+  document.getElementById("patientName").innerText = p.pname;
+  document.getElementById("patientEmail").innerText = p.pemail;
+}
+loadProfile();
+
+
+// =======================================
+// LOAD SESSIONS FROM MYSQL
+// =======================================
+let allSessions = [];
+
+async function loadSessions(){
+  const res = await fetch("http://localhost:5000/api/sessions");
+  allSessions = await res.json();
+  renderSessions(allSessions);
+}
+
+function renderSessions(list){
+  const table = document.getElementById("sessionTable");
+  table.innerHTML = "";
+
+  list.forEach((s,i)=>{
+    table.innerHTML += `
+      <tr>
+        <td>${s.title}</td>
+        <td>${s.docname}</td>
+        <td>${s.scheduledate}</td>
+        <td>${s.scheduletime}</td>
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewSession(${i})">👁 View</button>
+          <button class="btn btn-primary" onclick="bookSession(${i})">📝 Book</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+loadSessions();
+
+
+// =======================================
+// SEARCH SESSION
+// =======================================
+function searchSession(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  let filtered = allSessions.filter(s =>
+    s.title.toLowerCase().includes(key) ||
+    s.docname.toLowerCase().includes(key) ||
+    s.scheduledate.toLowerCase().includes(key)
+  );
+
+  renderSessions(filtered);
+}
+
+
+// =======================================
+// VIEW SESSION MODAL
+// =======================================
+function viewSession(i){
+  const s = allSessions[i];
+
+  openModal(`
+    <h2 class="modal-header">Session Details</h2>
+
+    <p><b>Title:</b> ${s.title}</p>
+    <p><b>Doctor:</b> ${s.docname}</p>
+    <p><b>Date:</b> ${s.scheduledate}</p>
+    <p><b>Time:</b> ${s.scheduletime}</p>
+    <p><b>Max Patients:</b> ${s.nop}</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="bookSession(${i})">Book Now</button>
+    </div>
+  `);
+}
+
+
+// =======================================
+// BOOK A SESSION (API)
+// =======================================
+async function bookSession(i){
+  let s = allSessions[i];
+
+  // Send to backend
+  const res = await fetch("http://localhost:5000/api/appointments/book", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scheduleid: s.scheduleid
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.error){
+    openModal(`<h2 class="modal-header">Error</h2><p>${data.error}</p>`);
+    return;
+  }
+
+  openModal(`
+    <h2 class="modal-header">Success</h2>
+    <p>Your appointment is booked successfully!</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+    </div>
+  `);
+}
+
+</script>
+
+</body>
+</html>

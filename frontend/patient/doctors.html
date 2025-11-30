@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All Doctors | HMS Patient</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.search-box {
+  display:flex;
+  gap:10px;
+  margin-bottom:18px;
+}
+.input-text {
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  width:280px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="patientName"></div>
+        <div class="profile-email" id="patientEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="index.html"><span class="mi">🏠</span> Home</a>
+      <a class="menu-item active" href="doctors.html"><span class="mi">👨‍⚕️</span> All Doctors</a>
+      <a class="menu-item" href="schedule.html"><span class="mi">📅</span> Sessions</a>
+      <a class="menu-item" href="appointment.html"><span class="mi">📘</span> My Bookings</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN PAGE -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">All Doctors</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- Search -->
+      <div class="search-box">
+        <input type="search" id="searchInput" class="input-text" placeholder="Search by name/email/specialty">
+        <button class="btn btn-primary" onclick="searchDoctor()">Search</button>
+      </div>
+
+      <h2 style="margin-bottom:12px;">All Doctors</h2>
+
+      <div class="sub-table">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Name</th>
+              <th>Email</th>
+              <th>Specialty</th>
+              <th>Phone</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+          <tbody id="doctorTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+
+<!-- MODAL -->
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// Today date
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// LOAD PATIENT PROFILE
+async function loadProfile() {
+  const res = await fetch("http://localhost:5000/api/patient/profile");
+  const p = await res.json();
+
+  document.getElementById("patientName").innerText = p.pname;
+  document.getElementById("patientEmail").innerText = p.pemail;
+}
+loadProfile();
+
+
+// =======================================
+// FETCH DOCTORS FROM BACKEND
+// =======================================
+let allDoctors = [];
+
+async function loadDoctors(){
+  const res = await fetch("http://localhost:5000/api/doctors");
+  allDoctors = await res.json();
+
+  renderDoctors(allDoctors);
+}
+
+
+// SHOW IN TABLE
+function renderDoctors(list){
+  let table = document.getElementById("doctorTable");
+  table.innerHTML = "";
+
+  list.forEach((d,i)=>{
+    table.innerHTML += `
+      <tr>
+        <td>${d.docname}</td>
+        <td>${d.docemail}</td>
+        <td>${d.specialty}</td>
+        <td>${d.doctel}</td>
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewDoctor(${i})">👁 View</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+loadDoctors();
+
+
+// SEARCH
+function searchDoctor(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  let filtered = allDoctors.filter(d =>
+    d.docname.toLowerCase().includes(key) ||
+    d.docemail.toLowerCase().includes(key) ||
+    d.specialty.toLowerCase().includes(key)
+  );
+
+  renderDoctors(filtered);
+}
+
+
+// VIEW DOCTOR DETAILS
+function viewDoctor(i){
+  let d = allDoctors[i];
+
+  openModal(`
+    <h2 class="modal-header">Doctor Details</h2>
+
+    <p><b>Name:</b> ${d.docname}</p>
+    <p><b>Email:</b> ${d.docemail}</p>
+    <p><b>NIC:</b> ${d.docnic}</p>
+    <p><b>Phone:</b> ${d.doctel}</p>
+    <p><b>Specialty:</b> ${d.specialty}</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+    </div>
+  `);
+}
+
+</script>
+
+</body>
+</html>

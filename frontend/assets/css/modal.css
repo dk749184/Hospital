@@ -1,0 +1,121 @@
+/* =====================================================
+   HMS - modal.css
+   Global modal window styling for all pages
+   Place: frontend/assets/css/modal.css
+   ===================================================== */
+
+/* Background overlay */
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  display: none; /* Hidden by default */
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  padding: 10px;
+}
+
+/* Modal box */
+#modal .modal-box {
+  background: #ffffff;
+  min-width: 340px;
+  max-width: 600px;
+  width: 100%;
+  padding: 22px 20px;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.20);
+  animation: modalPop 0.25s ease;
+  position: relative;
+}
+
+/* Header */
+.modal-header {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2937;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* Content paragraph */
+.modal-box p {
+  font-size: 15px;
+  color: #374151;
+  margin-bottom: 10px;
+}
+
+/* Input fields */
+.modal-box input, 
+.modal-box select, 
+.modal-box textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d5dde5;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  background: #fff;
+  outline: none;
+  transition: 0.2s;
+}
+
+.modal-box input:focus,
+.modal-box select:focus,
+.modal-box textarea:focus {
+  border-color: #3f8cff;
+  box-shadow: 0 0 6px rgba(63,140,255,0.25);
+}
+
+/* Action Buttons Row */
+.modal-actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* OK / Cancel Buttons */
+.modal-actions .btn {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Close icon (X button) */
+.modal-close {
+  position: absolute;
+  right: 14px;
+  top: 10px;
+  font-size: 22px;
+  cursor: pointer;
+  color: #777;
+  transition: 0.15s;
+}
+
+.modal-close:hover {
+  color: #000;
+}
+
+/* Delete warning text */
+.modal-warning {
+  font-weight: 600;
+  color: #d9534f;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+/* Animation */
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Responsive */
+@media(max-width:480px){
+  #modal .modal-box {
+    max-width: 95%;
+    padding: 20px;
+  }
+}

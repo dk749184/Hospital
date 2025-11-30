@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Dashboard | HMS</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+
+<style>
+.card-box {
+  background:#fff;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:20px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.08);
+  text-align:center;
+}
+.card-box h3 {
+  margin:0;
+  font-size:28px;
+  font-weight:700;
+  color:#3f8cff;
+}
+.card-box p {
+  margin-top:5px;
+  font-size:15px;
+  color:#555;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="docName">Doctor Name</div>
+        <div class="profile-email" id="docEmail">doctor@email.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item active" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> My Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> My Patients</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout" onclick="logout()">Log out</button>
+  </aside>
+
+
+  <!-- ================= MAIN DASHBOARD ================= -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Doctor Dashboard</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+
+        <div class="card-box">
+          <h3 id="sessionCount">0</h3>
+          <p>Upcoming Sessions</p>
+        </div>
+
+        <div class="card-box">
+          <h3 id="appointmentCount">0</h3>
+          <p>Total Appointments</p>
+        </div>
+
+        <div class="card-box">
+          <h3 id="patientCount">0</h3>
+          <p>Total Patients</p>
+        </div>
+
+      </div>
+
+      <h2 style="margin-top:30px;">Upcoming Sessions</h2>
+
+      <div class="sub-table" style="margin-top:15px;">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Title</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Patients</th>
+            </tr>
+          </thead>
+          <tbody id="upcomingSessionTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// ================= SHOW DOCTOR DETAILS =================
+document.getElementById("docName").innerText  = localStorage.getItem("doctorName")  || "Doctor Name";
+document.getElementById("docEmail").innerText = localStorage.getItem("doctorEmail") || "doctor@email.com";
+
+
+// ================= SHOW TODAY DATE =================
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// =======================================================
+//  LOAD DASHBOARD NUMBERS FROM BACKEND
+// =======================================================
+async function loadDashboardData() {
+
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/dashboard", {
+    headers: { Authorization: "Bearer " + token }
+  });
+
+  let data = await res.json();
+
+  document.getElementById("sessionCount").innerText     = data.totalSessions;
+  document.getElementById("appointmentCount").innerText = data.totalAppointments;
+  document.getElementById("patientCount").innerText     = data.totalPatients;
+
+  loadUpcomingSessions(data.upcomingSessions);
+}
+
+loadDashboardData();
+
+
+// =======================================================
+//  LOAD UPCOMING SESSION TABLE
+// =======================================================
+function loadUpcomingSessions(list){
+  let table = document.getElementById("upcomingSessionTable");
+  table.innerHTML = "";
+
+  list.forEach(s => {
+    table.innerHTML += `
+      <tr>
+        <td>${s.title}</td>
+        <td>${s.date}</td>
+        <td>${s.time}</td>
+        <td>${s.count}</td>
+      </tr>
+    `;
+  });
+}
+
+</script>
+
+</body>
+</html>

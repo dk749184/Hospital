@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings | HMS Patient</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.settings-box {
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+  padding:20px;
+}
+.settings-btn {
+  width:95%;
+  padding:20px;
+  background:#fff;
+  border-radius:14px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+  cursor:pointer;
+  transition:.3s;
+}
+.settings-btn:hover {
+  background:#f0f5ff;
+}
+.settings-title{
+  font-size:20px;
+  font-weight:600;
+}
+.settings-desc{
+  color:#666;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="patientName"></div>
+        <div class="profile-email" id="patientEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="index.html"><span class="mi">🏠</span> Home</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Doctors</a>
+      <a class="menu-item" href="schedule.html"><span class="mi">📅</span> Sessions</a>
+      <a class="menu-item" href="appointment.html"><span class="mi">📘</span> My Bookings</a>
+      <a class="menu-item active" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Settings</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <div class="settings-box">
+
+        <div class="settings-btn" onclick="viewProfile()">
+          <div class="settings-title">View Profile</div>
+          <div class="settings-desc">View your personal information</div>
+        </div>
+
+        <div class="settings-btn" onclick="editProfile()">
+          <div class="settings-title">Edit Profile</div>
+          <div class="settings-desc">Update your personal details</div>
+        </div>
+
+        <div class="settings-btn" onclick="changePassword()">
+          <div class="settings-title">Change Password</div>
+          <div class="settings-desc">Update your login password</div>
+        </div>
+
+        <div class="settings-btn" onclick="deleteAccount()">
+          <div class="settings-title" style="color:#d9534f;">Delete Account</div>
+          <div class="settings-desc">Permanently delete your account</div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+// ================================
+// SHOW TODAY DATE
+// ================================
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ================================
+// LOAD PATIENT PROFILE
+// ================================
+let profile = {};
+
+async function loadProfile(){
+  const res = await fetch("http://localhost:5000/api/patient/profile");
+  profile = await res.json();
+
+  document.getElementById("patientName").innerText = profile.pname;
+  document.getElementById("patientEmail").innerText = profile.pemail;
+}
+loadProfile();
+
+
+// ================================
+// VIEW PROFILE
+// ================================
+function viewProfile(){
+  openModal(`
+    <h2 class="modal-header">Profile Information</h2>
+    <p><b>Name:</b> ${profile.pname}</p>
+    <p><b>Email:</b> ${profile.pemail}</p>
+    <p><b>NIC:</b> ${profile.pnic}</p>
+    <p><b>Phone:</b> ${profile.ptel}</p>
+    <p><b>Address:</b> ${profile.paddress}</p>
+    <p><b>Date of Birth:</b> ${profile.pdob}</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="closeModal()">OK</button>
+    </div>
+  `);
+}
+
+
+// ================================
+// EDIT PROFILE
+// ================================
+function editProfile(){
+  openModal(`
+    <h2 class="modal-header">Edit Profile</h2>
+
+    <input id="pname" class="input-text" value="${profile.pname}">
+    <input id="ptel" class="input-text" value="${profile.ptel}">
+    <input id="paddress" class="input-text" value="${profile.paddress}">
+    <input id="pnic" class="input-text" value="${profile.pnic}">
+
+    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+  `);
+}
+
+async function saveProfile(){
+  const body = {
+    pname: document.getElementById("pname").value,
+    ptel: document.getElementById("ptel").value,
+    paddress: document.getElementById("paddress").value,
+    pnic: document.getElementById("pnic").value
+  };
+
+  const res = await fetch("http://localhost:5000/api/patient/update", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(body)
+  });
+
+  const data = await res.json();
+
+  if(data.success){
+    closeModal();
+    loadProfile();
+  }
+}
+
+
+
+// ================================
+// CHANGE PASSWORD
+// ================================
+function changePassword(){
+  openModal(`
+    <h2 class="modal-header">Change Password</h2>
+
+    <input id="oldpass" class="input-text" type="password" placeholder="Old Password">
+    <input id="newpass" class="input-text" type="password" placeholder="New Password">
+
+    <button class="btn btn-primary" onclick="updatePassword()">Update</button>
+  `);
+}
+
+async function updatePassword(){
+  const body = {
+    oldpass: document.getElementById("oldpass").value,
+    newpass: document.getElementById("newpass").value
+  };
+
+  const res = await fetch("http://localhost:5000/api/patient/change-password", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(body)
+  });
+
+  const data = await res.json();
+
+  if(data.error){
+    openModal(`<h2 class="modal-header">Error</h2><p>${data.error}</p>`);
+    return;
+  }
+
+  closeModal();
+}
+
+
+
+// ================================
+// DELETE ACCOUNT
+// ================================
+function deleteAccount(){
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Delete Account?</h2>
+    <p>This action cannot be undone!</p>
+    <p>Are you sure you want to permanently delete your account?</p>
+
+    <div style="display:flex;gap:10px;margin-top:20px;justify-content:center;">
+      <button class="btn btn-primary" style="background:#d9534f" onclick="confirmDelete()">Yes, Delete</button>
+      <button class="btn btn-primary-soft" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+
+async function confirmDelete(){
+  await fetch("http://localhost:5000/api/patient/delete", {
+    method:"POST"
+  });
+
+  localStorage.clear();
+  window.location.href = "../login.html";
+}
+
+</script>
+
+</body>
+</html>

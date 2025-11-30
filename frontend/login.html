@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HMS Login</title>
+
+<link rel="stylesheet" href="assets/css/main.css">
+<link rel="stylesheet" href="assets/css/login.css">
+<link rel="stylesheet" href="assets/css/modal.css">
+
+</head>
+<body>
+
+<!-- LOGIN BOX -->
+<div class="login-container">
+
+  <div class="login-title">Hospital Management System</div>
+  <div class="login-subtitle">Login to continue</div>
+
+  <div id="error" class="error"></div>
+
+  <input type="email" id="email" class="input-box" placeholder="Enter Email">
+  <input type="password" id="password" class="input-box" placeholder="Enter Password">
+
+  <button class="btn-login" onclick="handleLogin()">Login</button>
+
+  <p class="footer-text">
+    Need help? <a href="#">Contact Support</a>
+  </p>
+</div>
+
+
+<!-- GLOBAL MODAL -->
+<div id="modal"></div>
+
+<!-- APP JS -->
+<script src="assets/js/app.js"></script>
+
+<script>
+async function handleLogin() {
+  let email = document.getElementById("email").value.trim();
+  let password = document.getElementById("password").value.trim();
+
+  if (!email || !password) {
+    showError("Email and password required");
+    return;
+  }
+
+  const data = await login(email, password);
+
+  if (data.error) {
+    showError(data.error);
+    return;
+  }
+
+  // Redirect based on user type
+  if (data.usertype === "a") {
+    window.location.href = "admin/dashboard.html";
+  }
+  else if (data.usertype === "d") {
+    window.location.href = "doctor/dashboard.html";
+  }
+  else if (data.usertype === "p") {
+    window.location.href = "patient/dashboard.html";
+  }
+  else {
+    showError("Unknown user type");
+  }
+}
+
+function showError(msg) {
+  const err = document.getElementById("error");
+  err.innerText = msg;
+  err.style.display = "block";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Appointments | HMS Patient</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.search-box{
+  display:flex;
+  gap:10px;
+  margin-bottom:20px;
+}
+.input-text{
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  width:260px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="patientName"></div>
+        <div class="profile-email" id="patientEmail"></div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="index.html"><span class="mi">🏠</span> Home</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Doctors</a>
+      <a class="menu-item" href="schedule.html"><span class="mi">📅</span> Sessions</a>
+      <a class="menu-item active" href="appointment.html"><span class="mi">📘</span> My Bookings</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">My Appointments</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <!-- SEARCH BOX -->
+      <div class="search-box">
+        <input type="text" id="searchInput" class="input-text" placeholder="Search by doctor or date...">
+        <button class="btn btn-primary" onclick="searchAppointments()">Search</button>
+      </div>
+
+      <h2 style="margin-bottom:12px;">Booked Appointments</h2>
+
+      <div class="sub-table">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Doctor</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Appointment No</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+
+          <tbody id="appointmentTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+// ================================
+// SHOW TODAY'S DATE
+// ================================
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ================================
+// LOAD PATIENT PROFILE
+// ================================
+async function loadProfile(){
+  const res = await fetch("http://localhost:5000/api/patient/profile");
+  const p = await res.json();
+
+  document.getElementById("patientName").innerText = p.pname;
+  document.getElementById("patientEmail").innerText = p.pemail;
+}
+loadProfile();
+
+
+// ================================
+// LOAD APPOINTMENTS FROM MYSQL
+// ================================
+let allAppointments = [];
+
+async function loadAppointments(){
+  const res = await fetch("http://localhost:5000/api/appointments/mine");
+  allAppointments = await res.json();
+  renderAppointments(allAppointments);
+}
+
+function renderAppointments(list){
+  const table = document.getElementById("appointmentTable");
+  table.innerHTML = "";
+
+  list.forEach((a,i)=>{
+    table.innerHTML += `
+      <tr>
+        <td>${a.docname}</td>
+        <td>${a.appodate}</td>
+        <td>${a.scheduletime}</td>
+        <td>${a.apponum}</td>
+
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewAppointment(${i})">👁 View</button>
+          <button class="btn btn-primary-soft" onclick="cancelAppointment(${i})">❌ Cancel</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+loadAppointments();
+
+
+// ================================
+// SEARCH APPOINTMENTS
+// ================================
+function searchAppointments(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  let filtered = allAppointments.filter(a =>
+    a.docname.toLowerCase().includes(key) ||
+    a.appodate.toLowerCase().includes(key)
+  );
+
+  renderAppointments(filtered);
+}
+
+
+// ================================
+// VIEW APPOINTMENT DETAILS
+// ================================
+function viewAppointment(i){
+  const a = allAppointments[i];
+
+  openModal(`
+    <h2 class="modal-header">Appointment Details</h2>
+
+    <p><b>Doctor:</b> ${a.docname}</p>
+    <p><b>Date:</b> ${a.appodate}</p>
+    <p><b>Time:</b> ${a.scheduletime}</p>
+    <p><b>Appointment No:</b> ${a.apponum}</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+    </div>
+  `);
+}
+
+
+// ================================
+// CANCEL APPOINTMENT
+// ================================
+function cancelAppointment(i){
+  const a = allAppointments[i];
+
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Cancel Appointment?</h2>
+
+    <p>Do you really want to cancel appointment with <b>${a.docname}</b> on <b>${a.appodate}</b>?</p>
+
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;">
+      <button class="btn btn-primary" style="background:#d9534f" onclick="confirmCancel(${i})">Yes, Cancel</button>
+      <button class="btn btn-primary-soft" onclick="closeModal(event)">No</button>
+    </div>
+  `);
+}
+
+async function confirmCancel(i){
+  let a = allAppointments[i];
+
+  const res = await fetch("http://localhost:5000/api/appointments/cancel", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({ appoid:a.appoid })
+  });
+
+  const data = await res.json();
+
+  if(data.success){
+    closeModal();
+    loadAppointments();
+  }
+}
+
+</script>
+
+</body>
+</html>

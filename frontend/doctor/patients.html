@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Patients | HMS Doctor</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.input-text {
+    padding:12px;
+    width:100%;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+.search-box{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name" id="docName">Doctor Name</div>
+        <div class="profile-email" id="docEmail">doctor@email.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> My Sessions</a>
+      <a class="menu-item" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item active" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> My Patients</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout" onclick="logout()">Log out</button>
+  </aside>
+
+
+  <!-- Main -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">My Patients</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+    <section class="page-content">
+
+      <h2>Patients Who Booked Appointments</h2>
+
+      <div class="search-box">
+        <input id="searchInput" type="search" class="input-text" placeholder="Search by Name / Email / NIC">
+        <button class="btn btn-primary" onclick="searchPatients()">Search</button>
+      </div>
+
+      <div class="sub-table" style="margin-top:15px;">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Name</th>
+              <th>Email</th>
+              <th>NIC</th>
+              <th>Phone</th>
+              <th>Address</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+          <tbody id="patientTable"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+// =============== Doctor Info ===============
+document.getElementById("docName").innerText = localStorage.getItem("doctorName");
+document.getElementById("docEmail").innerText = localStorage.getItem("doctorEmail");
+
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+
+// ==========================================================
+//   LOAD PATIENTS FROM BACKEND
+// ==========================================================
+async function loadPatients(){
+  let token = localStorage.getItem("token");
+
+  let res = await fetch("http://localhost:5000/api/doctor/patients", {
+    headers:{ Authorization:"Bearer " + token }
+  });
+
+  const patients = await res.json();
+  renderPatients(patients);
+}
+
+loadPatients();
+
+
+// ==========================================================
+//   RENDER PATIENT TABLE
+// ==========================================================
+function renderPatients(list){
+  const table = document.getElementById("patientTable");
+  table.innerHTML = "";
+
+  list.forEach(p => {
+    table.innerHTML += `
+      <tr>
+        <td>${p.pname}</td>
+        <td>${p.pemail}</td>
+        <td>${p.pnic}</td>
+        <td>${p.ptel}</td>
+        <td>${p.paddress}</td>
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewPatient('${p.pid}')">👁 View</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+
+// ==========================================================
+//   VIEW PATIENT DETAILS
+// ==========================================================
+async function viewPatient(id){
+  let token = localStorage.getItem("token");
+
+  let res = await fetch(`http://localhost:5000/api/doctor/patient/${id}`, {
+    headers:{ Authorization:"Bearer " + token }
+  });
+
+  let p = await res.json();
+
+  openModal(`
+    <h2 class="modal-header">Patient Details</h2>
+
+    <p><b>Name:</b> ${p.pname}</p>
+    <p><b>Email:</b> ${p.pemail}</p>
+    <p><b>NIC:</b> ${p.pnic}</p>
+    <p><b>Phone:</b> ${p.ptel}</p>
+    <p><b>Address:</b> ${p.paddress}</p>
+    <p><b>Date of Birth:</b> ${p.pdob}</p>
+
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+    </div>
+  `);
+}
+
+
+// ==========================================================
+//   SEARCH FILTER
+// ==========================================================
+function searchPatients(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  document.querySelectorAll("#patientTable tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(key) ? "" : "none";
+  });
+}
+
+</script>
+
+</body>
+</html>

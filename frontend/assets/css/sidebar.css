@@ -1,0 +1,130 @@
+/* =====================================================
+   HMS - sidebar.css
+   Shared sidebar styling for Admin / Doctor / Patient
+   Place: frontend/assets/css/sidebar.css
+   ===================================================== */
+
+/* Sidebar container */
+.sidebar {
+  background: #ffffff;
+  height: calc(100vh - 24px);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+  padding: 20px;
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Profile section inside sidebar */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.profile-pic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-name {
+  font-weight: 700;
+  font-size: 17px;
+  color: #111827;
+}
+
+.profile-email {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* Navigation Menu */
+.menu {
+  margin-top: 20px;
+  flex-grow: 1;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px;
+  color: #1f2937;
+  font-size: 15px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  transition: 0.20s;
+}
+
+.menu-item:hover {
+  background: rgba(63, 140, 255, 0.10);
+}
+
+.menu-item.active {
+  background: rgba(63, 140, 255, 0.18);
+  border-left: 4px solid #3f8cff;
+  padding-left: 8px !important;
+}
+
+/* Menu Icons */
+.mi {
+  font-size: 18px;
+}
+
+/* Logout Button */
+.logout {
+  background: #ff4d4d;
+  color: #fff;
+  border: none;
+  padding: 12px;
+  width: 100%;
+  cursor: pointer;
+  border-radius: 10px;
+  font-size: 15px;
+  transition: .22s;
+}
+
+.logout:hover {
+  background: #d93636;
+}
+
+
+/* Responsive Sidebar for Mobile */
+@media(max-width: 900px) {
+
+  .container {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sidebar {
+    height: auto;
+    position: relative;
+    flex-direction: row;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .menu {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .menu-item {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+
+  .logout {
+    width: auto;
+    padding: 10px 12px;
+  }
+}

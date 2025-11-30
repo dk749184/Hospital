@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Appointments | HMS Admin</title>
+
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/sidebar.css">
+<link rel="stylesheet" href="../assets/css/modal.css">
+
+<style>
+.input-text{
+    width:100%;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    margin-bottom:12px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="profile">
+      <img src="../assets/img/user.png" class="profile-pic">
+      <div>
+        <div class="profile-name">Administrator</div>
+        <div class="profile-email">admin@hms.com</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a class="menu-item" href="dashboard.html"><span class="mi">📊</span> Dashboard</a>
+      <a class="menu-item" href="doctors.html"><span class="mi">👨‍⚕️</span> Manage Doctors</a>
+      <a class="menu-item" href="patients.html"><span class="mi">🧑‍🤝‍🧑</span> Manage Patients</a>
+      <a class="menu-item" href="sessions.html"><span class="mi">📅</span> Manage Sessions</a>
+      <a class="menu-item active" href="appointments.html"><span class="mi">📘</span> Appointments</a>
+      <a class="menu-item" href="settings.html"><span class="mi">⚙️</span> Settings</a>
+    </nav>
+
+    <button class="btn logout">Log out</button>
+  </aside>
+
+
+  <!-- MAIN CONTENT -->
+  <main class="dash-body">
+
+    <header class="dash-header">
+      <span class="page-title">Manage Appointments</span>
+      <div class="date-area">
+        <div>Today</div>
+        <div id="todayDate"></div>
+      </div>
+    </header>
+
+
+    <section class="page-content">
+
+      <!-- Search Row -->
+      <div style="display:flex;gap:10px;align-items:center;">
+        <input id="searchInput" type="search" class="input-text" placeholder="Search Patient / Doctor / Date">
+        <button class="btn btn-primary" onclick="searchAppointment()">Search</button>
+      </div>
+
+      <h2 style="margin-top:20px;">All Appointments</h2>
+
+      <div class="sub-table">
+        <table width="100%">
+          <thead>
+            <tr class="table-headin">
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Session</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Events</th>
+            </tr>
+          </thead>
+
+          <tbody id="appointmentTable"></tbody>
+
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+
+<div id="modal"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// ==============================
+document.getElementById("todayDate").innerText =
+  new Date().toISOString().slice(0,10);
+
+// ==============================
+// LOAD ALL APPOINTMENTS
+// ==============================
+async function loadAppointments(){
+  const res = await fetch("http://localhost:5000/api/admin/appointments");
+  const list = await res.json();
+
+  renderAppointments(list);
+}
+
+loadAppointments();
+
+
+// ==============================
+// RENDER TABLE
+// ==============================
+function renderAppointments(list){
+  let table = document.getElementById("appointmentTable");
+  table.innerHTML = "";
+
+  list.forEach(a => {
+    table.innerHTML += `
+      <tr>
+        <td>${a.pname}</td>
+        <td>${a.docname}</td>
+        <td>${a.title}</td>
+        <td>${a.appodate}</td>
+        <td>${a.scheduletime}</td>
+
+        <td>
+          <button class="btn btn-primary-soft" onclick="viewAppointment(${a.appoid})">👁 View</button>
+          <button class="btn btn-primary-soft" onclick="deleteAppointment(${a.appoid})">🗑 Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+
+// ==============================
+// SEARCH
+// ==============================
+function searchAppointment(){
+  let key = document.getElementById("searchInput").value.toLowerCase();
+
+  document.querySelectorAll("#appointmentTable tr").forEach(row => {
+    row.style.display = row.innerText.toLowerCase().includes(key) ? "" : "none";
+  });
+}
+
+
+// ==============================
+// VIEW DETAILS
+// ==============================
+async function viewAppointment(id){
+
+  const a = await fetch("http://localhost:5000/api/admin/appointment/" + id)
+    .then(res => res.json());
+
+  openModal(`
+    <h2 class="modal-header">Appointment Details</h2>
+
+    <p><b>Patient:</b> ${a.pname}</p>
+    <p><b>Doctor:</b> ${a.docname}</p>
+    <p><b>Session:</b> ${a.title}</p>
+    <p><b>Date:</b> ${a.appodate}</p>
+    <p><b>Time:</b> ${a.scheduletime}</p>
+
+    <button class="btn btn-primary" onclick="closeModal(event)">OK</button>
+  `);
+}
+
+
+// ==============================
+// DELETE APPOINTMENT
+// ==============================
+function deleteAppointment(id){
+
+  openModal(`
+    <h2 class="modal-header" style="color:#d9534f;">Delete Appointment?</h2>
+
+    <p>Are you sure you want to delete this appointment?</p>
+
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;">
+      <button class="btn" style="background:#d9534f;color:white;" onclick="confirmDelete(${id})">Delete</button>
+      <button class="btn btn-primary-soft" onclick="closeModal(event)">Cancel</button>
+    </div>
+  `);
+
+}
+
+async function confirmDelete(id){
+
+  const res = await fetch("http://localhost:5000/api/admin/appointment/delete/" + id,{
+    method:"DELETE"
+  });
+
+  const out = await res.json();
+  openModal(`<h2 class="modal-header">${out.message}</h2>`);
+
+  loadAppointments();
+}
+
+</script>
+
+</body>
+</html>
